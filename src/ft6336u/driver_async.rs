@@ -83,6 +83,7 @@ pub struct FT6336U<I2C> {
     i2c: I2C,
     /// Cached touch point data from last scan
     touch_data: TouchData,
+    device_address: Option<u8>,
 }
 
 impl<I2C> FT6336U<I2C>
@@ -101,6 +102,19 @@ where
         Self {
             i2c,
             touch_data: TouchData::default(),
+            device_address: None,
+        }
+    }
+
+    /// Add a device-specific address to override the default of 0x38.
+    ///
+    /// # Arguments
+    /// * `device_address` - I2C device address
+    pub fn with_address(self, device_address: u8) -> Self {
+        Self {
+            i2c: self.i2c,
+            touch_data: self.touch_data,
+            device_address: Some(device_address),
         }
     }
 
@@ -111,13 +125,24 @@ where
     /// Read a single byte from a register
     async fn read_byte(&mut self, addr: u8) -> Result<u8, Error<I2C::Error>> {
         let mut buf = [0u8; 1];
-        self.i2c.write_read(I2C_ADDR, &[addr], &mut buf).await?;
+        self.i2c
+            .write_read(
+                self.device_address.or(Some(I2C_ADDR)).unwrap(),
+                &[addr],
+                &mut buf,
+            )
+            .await?;
         Ok(buf[0])
     }
 
     /// Write a single byte to a register
     async fn write_byte(&mut self, addr: u8, data: u8) -> Result<(), Error<I2C::Error>> {
-        self.i2c.write(I2C_ADDR, &[addr, data]).await?;
+        self.i2c
+            .write(
+                self.device_address.or(Some(I2C_ADDR)).unwrap(),
+                &[addr, data],
+            )
+            .await?;
         Ok(())
     }
 
@@ -182,7 +207,11 @@ where
     pub async fn read_touch1_x(&mut self) -> Result<u16, Error<I2C::Error>> {
         let mut buf = [0u8; 2];
         self.i2c
-            .write_read(I2C_ADDR, &[ADDR_TOUCH1_X], &mut buf)
+            .write_read(
+                self.device_address.or(Some(I2C_ADDR)).unwrap(),
+                &[ADDR_TOUCH1_X],
+                &mut buf,
+            )
             .await?;
         Ok((((buf[0] & 0x0F) as u16) << 8) | (buf[1] as u16))
     }
@@ -194,7 +223,11 @@ where
     pub async fn read_touch1_y(&mut self) -> Result<u16, Error<I2C::Error>> {
         let mut buf = [0u8; 2];
         self.i2c
-            .write_read(I2C_ADDR, &[ADDR_TOUCH1_Y], &mut buf)
+            .write_read(
+                self.device_address.or(Some(I2C_ADDR)).unwrap(),
+                &[ADDR_TOUCH1_Y],
+                &mut buf,
+            )
             .await?;
         Ok((((buf[0] & 0x0F) as u16) << 8) | (buf[1] as u16))
     }
@@ -245,7 +278,11 @@ where
     pub async fn read_touch2_x(&mut self) -> Result<u16, Error<I2C::Error>> {
         let mut buf = [0u8; 2];
         self.i2c
-            .write_read(I2C_ADDR, &[ADDR_TOUCH2_X], &mut buf)
+            .write_read(
+                self.device_address.or(Some(I2C_ADDR)).unwrap(),
+                &[ADDR_TOUCH2_X],
+                &mut buf,
+            )
             .await?;
         Ok((((buf[0] & 0x0F) as u16) << 8) | (buf[1] as u16))
     }
@@ -257,7 +294,11 @@ where
     pub async fn read_touch2_y(&mut self) -> Result<u16, Error<I2C::Error>> {
         let mut buf = [0u8; 2];
         self.i2c
-            .write_read(I2C_ADDR, &[ADDR_TOUCH2_Y], &mut buf)
+            .write_read(
+                self.device_address.or(Some(I2C_ADDR)).unwrap(),
+                &[ADDR_TOUCH2_Y],
+                &mut buf,
+            )
             .await?;
         Ok((((buf[0] & 0x0F) as u16) << 8) | (buf[1] as u16))
     }
@@ -468,7 +509,11 @@ where
     pub async fn read_library_version(&mut self) -> Result<u16, Error<I2C::Error>> {
         let mut buf = [0u8; 2];
         self.i2c
-            .write_read(I2C_ADDR, &[ADDR_LIBRARY_VERSION_H], &mut buf)
+            .write_read(
+                self.device_address.or(Some(I2C_ADDR)).unwrap(),
+                &[ADDR_LIBRARY_VERSION_H],
+                &mut buf,
+            )
             .await?;
         Ok((((buf[0] & 0x0F) as u16) << 8) | (buf[1] as u16))
     }
